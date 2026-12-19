@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -5,6 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ROCHA TV — Gerenciador de Assinantes & Tutoriais</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <!-- Firebase SDK (Auth + Firestore em tempo real) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -15,6 +20,67 @@
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
+  <!-- Tela de Login (Firebase Auth) -->
+  <div id="tela-login" class="min-h-screen flex items-center justify-center px-4 py-10">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div class="text-center mb-6">
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 px-3 py-1 rounded-full mb-3">
+          <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+          Acesso Online • Sincronizado
+        </span>
+        <h1 class="text-2xl font-extrabold text-white">ROCHA TV</h1>
+        <p class="text-sm text-slate-400 mt-1">Entre com seu e-mail e senha (Admin Principal ou Operador).</p>
+      </div>
+
+      <form id="form-login" class="space-y-4">
+        <div>
+          <label for="login-email" class="block text-xs font-medium text-slate-300 mb-1.5">E-mail</label>
+          <input
+            id="login-email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="seuemail@exemplo.com"
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+          />
+        </div>
+        <div>
+          <label for="login-senha" class="block text-xs font-medium text-slate-300 mb-1.5">Senha</label>
+          <input
+            id="login-senha"
+            type="password"
+            required
+            autocomplete="current-password"
+            placeholder="Digite sua senha"
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+          />
+        </div>
+
+        <p id="login-erro" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2"></p>
+
+        <button
+          type="submit"
+          id="btn-entrar"
+          class="w-full rounded-xl bg-cyan-500 hover:bg-cyan-400 active:bg-cyan-600 text-slate-950 font-bold text-sm px-4 py-3 transition-colors cursor-pointer"
+        >
+          Entrar no Painel
+        </button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-slate-800 text-center">
+        <button
+          type="button"
+          id="btn-modo-preview"
+          class="text-xs text-slate-400 hover:text-cyan-300 underline cursor-pointer"
+        >
+          Ver demonstração local (sem sincronização)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Principal (visível após login ou modo demo) -->
+  <div id="app-principal" class="hidden">
   <div class="max-w-6xl mx-auto px-4 py-6 sm:px-6 sm:py-8">
 
     <!-- Topo / Banner Rocha TV -->
@@ -35,23 +101,43 @@
             <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Painel de Assinantes & Tutoriais</h1>
           </div>
 
-          <!-- Navegação por Abas -->
-          <nav class="flex items-center gap-2 bg-slate-950/80 backdrop-blur border border-slate-800 p-1 rounded-xl self-start sm:self-auto">
-            <button
-              type="button"
-              data-tab="assinantes"
-              class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer bg-cyan-500 text-slate-950"
-            >
-              Assinantes
-            </button>
-            <button
-              type="button"
-              data-tab="tutoriais"
-              class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800"
-            >
-              Tutoriais & Downloads
-            </button>
-          </nav>
+          <!-- Navegação por Abas + Usuário -->
+          <div class="flex flex-wrap items-center gap-2">
+            <nav class="flex items-center gap-1.5 bg-slate-950/80 backdrop-blur border border-slate-800 p-1 rounded-xl">
+              <button
+                type="button"
+                data-tab="assinantes"
+                class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer bg-cyan-500 text-slate-950"
+              >
+                Assinantes
+              </button>
+              <button
+                type="button"
+                data-tab="tutoriais"
+                class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800"
+              >
+                Tutoriais & Downloads
+              </button>
+              <button
+                type="button"
+                data-tab="adm"
+                class="tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer text-slate-300 hover:text-white hover:bg-slate-800"
+              >
+                Painel ADM
+              </button>
+            </nav>
+            <div class="flex items-center gap-2 bg-slate-950/80 backdrop-blur border border-slate-800 px-3 py-1.5 rounded-xl">
+              <span id="badge-cargo" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300">Demo</span>
+              <span id="usuario-logado-email" class="text-xs text-slate-300 hidden md:inline truncate max-w-[160px]"></span>
+              <button
+                type="button"
+                id="btn-sair"
+                class="text-xs font-semibold text-rose-300 hover:text-rose-200 cursor-pointer"
+              >
+                Sair
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </header>
@@ -488,6 +574,82 @@
         </div>
       </section>
     </main>
+
+    <!-- ==================== ABA 3: PAINEL ADM ==================== -->
+    <main id="tab-adm" class="hidden space-y-6">
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-slate-900 border border-cyan-500/30 rounded-2xl p-5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">Status da Conexão</p>
+          <p id="adm-status-sync" class="text-lg font-extrabold text-white mt-1">Aguardando login</p>
+          <p id="adm-status-detalhe" class="text-xs text-slate-400 mt-1">Conectado ao projeto rocha-tv2026 no Firebase.</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Seu Acesso Atual</p>
+          <p id="adm-cargo-atual" class="text-lg font-extrabold text-white mt-1">-</p>
+          <p id="adm-email-atual" class="text-xs text-slate-400 mt-1 break-all">-</p>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Permissões</p>
+          <p id="adm-permissao-resumo" class="text-xs text-slate-300 mt-2 leading-relaxed">
+            O <strong>Admin Principal</strong> pode alterar preços, editar cards de planos e acompanhar todas as ações. O <strong>Operador (IA)</strong> gerencia assinantes em tempo real.
+          </p>
+        </div>
+      </section>
+
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6">
+        <h2 class="text-base font-bold text-white">Controle de Usuários (Admin Principal vs. IA)</h2>
+        <p class="text-xs text-slate-400 mt-1 mb-4">
+          Os usuários e senhas são gerenciados com segurança dentro do <strong>Firebase Console → Authentication → Users</strong> (nunca ficam expostos no código do site).
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <h3 class="text-sm font-bold text-cyan-300">1. Admin Principal (Você)</h3>
+            <ul class="text-xs text-slate-300 mt-2 space-y-1.5 list-disc list-inside">
+              <li>Vê todos os assinantes cadastrados por você ou pela IA em tempo real.</li>
+              <li>Pode editar preços e textos dos cards de planos.</li>
+              <li>Acompanha todo o histórico de alterações logo abaixo.</li>
+            </ul>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
+            <h3 class="text-sm font-bold text-emerald-300">2. Operador Secundário (Sua IA)</h3>
+            <ul class="text-xs text-slate-300 mt-2 space-y-1.5 list-disc list-inside">
+              <li>Pode adicionar, renovar e consultar assinantes no login dela.</li>
+              <li>Toda alteração feita por ela aparece na sua tela imediatamente.</li>
+              <li>Fica bloqueada para alterar os cards de planos e preços do Admin.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div id="box-definir-admin" class="hidden mt-4 pt-4 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold text-amber-300">Primeiro acesso detectado!</p>
+            <p class="text-xs text-slate-400">Clique no botão ao lado para definir seu e-mail atual como <strong>Admin Principal</strong> no banco online.</p>
+          </div>
+          <button
+            type="button"
+            id="btn-reivindicar-admin"
+            class="shrink-0 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer"
+          >
+            Definir meu e-mail como Admin
+          </button>
+        </div>
+      </section>
+
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Registro de Atividades em Tempo Real</h2>
+            <p class="text-xs text-slate-400">Veja tudo o que você e sua IA alteraram no sistema.</p>
+          </div>
+          <span id="adm-contador-logs" class="text-xs text-slate-400">0 registros</span>
+        </div>
+        <div id="lista-historico" class="divide-y divide-slate-800 max-h-96 overflow-y-auto text-sm">
+          <div class="px-5 py-8 text-center text-xs text-slate-400">Nenhuma atividade registrada ainda.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
   </div>
 
   <!-- Modal para editar card de plano (Tutoriais) -->
@@ -526,6 +688,192 @@
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-xs rounded-xl bg-slate-800 border border-cyan-500/40 px-4 py-3 text-sm text-white shadow-2xl"></div>
 
   <script>
+    // 0. Configuração do Firebase (rocha-tv2026)
+    const firebaseConfig = {
+      apiKey: "AIzaSyC-joMoHIcstlfo4Oanb1U21z5yUP2CwV8",
+      authDomain: "rocha-tv2026.firebaseapp.com",
+      projectId: "rocha-tv2026",
+      storageBucket: "rocha-tv2026.firebasestorage.app",
+      messagingSenderId: "981250853042",
+      appId: "1:981250853042:web:a489dd8eda0eb3ee75a1ab",
+      measurementId: "G-YT3XJ7G8HR"
+    };
+
+    let fbAuth = null;
+    let fbDb = null;
+    try {
+      if (typeof firebase !== 'undefined') {
+        firebase.initializeApp(firebaseConfig);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+      }
+    } catch (e) {}
+
+    let modoDemo = false;
+    let usuarioAtual = null;
+    let adminEmail = null;
+    let souAdmin = false;
+    let historicoLogs = [];
+    let unsubAssinantes = null;
+    let unsubPlanos = null;
+    let unsubHistorico = null;
+    let unsubConfigAdmin = null;
+
+    function ehAdmin() {
+      if (modoDemo) return true;
+      if (!usuarioAtual || !adminEmail) return false;
+      return (usuarioAtual.email || '').toLowerCase() === adminEmail.toLowerCase();
+    }
+
+    function atualizarInterfaceCargo() {
+      souAdmin = ehAdmin();
+      const badge = document.getElementById('badge-cargo');
+      const emailEl = document.getElementById('usuario-logado-email');
+      const admStatus = document.getElementById('adm-status-sync');
+      const admDetalhe = document.getElementById('adm-status-detalhe');
+      const admCargo = document.getElementById('adm-cargo-atual');
+      const admEmail = document.getElementById('adm-email-atual');
+      const boxAdmin = document.getElementById('box-definir-admin');
+
+      if (modoDemo) {
+        badge.textContent = 'Demo local';
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+        emailEl.textContent = 'Sem sincronização';
+        admStatus.textContent = 'Modo demonstração (offline)';
+        admDetalhe.textContent = 'Os dados ficam apenas neste navegador. Faça login para sincronizar online.';
+        admCargo.textContent = 'Administrador (Demo)';
+        admEmail.textContent = 'local';
+        boxAdmin.classList.add('hidden');
+      } else if (usuarioAtual) {
+        badge.textContent = souAdmin ? 'Admin Principal' : 'Operador (IA)';
+        badge.className = souAdmin
+          ? 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300'
+          : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+        emailEl.textContent = usuarioAtual.email || '';
+        admStatus.textContent = 'Online em tempo real';
+        admDetalhe.textContent = 'Sincronizado com o Firestore (rocha-tv2026).';
+        admCargo.textContent = souAdmin ? 'Admin Principal' : 'Operador Secundário (IA)';
+        admEmail.textContent = usuarioAtual.email || '-';
+        boxAdmin.classList.toggle('hidden', !!adminEmail);
+      }
+      renderizarPlanosCards();
+    }
+
+    function registrarAtividade(acao, detalhe) {
+      const autor = modoDemo ? 'demo@local' : (usuarioAtual ? usuarioAtual.email : 'desconhecido');
+      const cargo = ehAdmin() ? 'Admin' : 'Operador';
+      const item = {
+        acao,
+        detalhe,
+        usuarioEmail: autor,
+        cargo,
+        criadoEm: new Date().toISOString()
+      };
+      if (modoDemo || !fbDb || !usuarioAtual) {
+        historicoLogs.unshift(item);
+        historicoLogs = historicoLogs.slice(0, 50);
+        renderizarHistorico();
+        return;
+      }
+      fbDb.collection('historico').add({
+        acao,
+        detalhe,
+        usuarioEmail: autor,
+        cargo,
+        criadoEm: firebase.firestore.FieldValue.serverTimestamp(),
+        criadoEmISO: item.criadoEm
+      }).catch(() => {});
+    }
+
+    function renderizarHistorico() {
+      const container = document.getElementById('lista-historico');
+      const contador = document.getElementById('adm-contador-logs');
+      contador.textContent = `${historicoLogs.length} registro${historicoLogs.length === 1 ? '' : 's'}`;
+      if (historicoLogs.length === 0) {
+        container.innerHTML = '<div class="px-5 py-8 text-center text-xs text-slate-400">Nenhuma atividade registrada ainda.</div>';
+        return;
+      }
+      container.innerHTML = historicoLogs.map((h) => {
+        const dataTxt = h.criadoEm ? new Date(h.criadoEm).toLocaleString('pt-BR') : '-';
+        const corCargo = h.cargo === 'Admin'
+          ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30'
+          : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+        return `
+          <div class="px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${corCargo}">${escaparHTML(h.cargo || 'Operador')}</span>
+                <span class="text-sm font-semibold text-white">${escaparHTML(h.acao)}</span>
+              </div>
+              <p class="text-xs text-slate-300 mt-0.5">${escaparHTML(h.detalhe || '')}</p>
+            </div>
+            <div class="text-[11px] text-slate-400 shrink-0 sm:text-right">
+              <div>${escaparHTML(h.usuarioEmail || '')}</div>
+              <div>${escaparHTML(dataTxt)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function desligarListeners() {
+      if (unsubAssinantes) { unsubAssinantes(); unsubAssinantes = null; }
+      if (unsubPlanos) { unsubPlanos(); unsubPlanos = null; }
+      if (unsubHistorico) { unsubHistorico(); unsubHistorico = null; }
+      if (unsubConfigAdmin) { unsubConfigAdmin(); unsubConfigAdmin = null; }
+    }
+
+    function conectarFirestore() {
+      if (!fbDb || !usuarioAtual) return;
+      desligarListeners();
+
+      unsubConfigAdmin = fbDb.collection('config').doc('admin').onSnapshot((doc) => {
+        adminEmail = doc.exists ? (doc.data().email || null) : null;
+        atualizarInterfaceCargo();
+      }, (err) => {
+        mostrarAviso('Ative o Firestore no Firebase Console para sincronizar.');
+        document.getElementById('adm-status-sync').textContent = 'Firestore não configurado';
+        document.getElementById('adm-status-detalhe').textContent = err.message || 'Erro de permissão ou banco não criado.';
+      });
+
+      unsubAssinantes = fbDb.collection('assinantes').onSnapshot((snap) => {
+        const lista = [];
+        snap.forEach((d) => {
+          const data = d.data();
+          lista.push({ ...data, id: data.id || d.id, _docId: d.id });
+        });
+        assinantes = lista;
+        renderizarAssinantes();
+        if (cardDetalheAtivo) renderizarDetalheCard(cardDetalheAtivo);
+      }, () => {});
+
+      unsubPlanos = fbDb.collection('config').doc('planos_cards').onSnapshot((doc) => {
+        if (doc.exists && Array.isArray(doc.data().lista) && doc.data().lista.length === 3) {
+          planosCards = doc.data().lista;
+          renderizarPlanosCards();
+        }
+      }, () => {});
+
+      unsubHistorico = fbDb.collection('historico')
+        .orderBy('criadoEmISO', 'desc')
+        .limit(50)
+        .onSnapshot((snap) => {
+          const logs = [];
+          snap.forEach((d) => {
+            const data = d.data();
+            logs.push({
+              acao: data.acao,
+              detalhe: data.detalhe,
+              usuarioEmail: data.usuarioEmail,
+              cargo: data.cargo,
+              criadoEm: data.criadoEmISO || (data.criadoEm && data.criadoEm.toDate ? data.criadoEm.toDate().toISOString() : '')
+            });
+          });
+          historicoLogs = logs;
+          renderizarHistorico();
+        }, () => {});
+    }
+
     // 1. Configuração dos planos Rocha TV
     const PLANOS = {
       '1 Acesso': { meses: 1, telasPadrao: 1, valor: 25, precoTexto: 'R$ 25,00/mês' },
@@ -1113,6 +1461,7 @@
         const alvo = btn.dataset.tab;
         document.getElementById('tab-assinantes').classList.toggle('hidden', alvo !== 'assinantes');
         document.getElementById('tab-tutoriais').classList.toggle('hidden', alvo !== 'tutoriais');
+        document.getElementById('tab-adm').classList.toggle('hidden', alvo !== 'adm');
 
         document.querySelectorAll('.tab-btn').forEach((b) => {
           const ativo = b.dataset.tab === alvo;
@@ -1155,7 +1504,7 @@
 
       if (!nome || !vencimento) return;
 
-      assinantes.push({
+      const novoItem = {
         id: Date.now(),
         nome,
         usuario,
@@ -1168,10 +1517,20 @@
         app,
         vencimento,
         ultimaRenovacao: hojeISO()
-      });
+      };
 
-      salvarAssinantes();
-      renderizarAssinantes();
+      if (!modoDemo && fbDb && usuarioAtual) {
+        fbDb.collection('assinantes').doc(String(novoItem.id)).set(novoItem).then(() => {
+          registrarAtividade('Novo assinante cadastrado', `${nome} — ${plano} (${telas} tela${telas > 1 ? 's' : ''}) — ${formatarMoeda(valor)}`);
+        }).catch(() => {
+          mostrarAviso('Erro ao salvar no servidor. Verifique as regras do Firestore.');
+        });
+      } else {
+        assinantes.push(novoItem);
+        salvarAssinantes();
+        renderizarAssinantes();
+        registrarAtividade('Novo assinante cadastrado', `${nome} — ${plano} (${telas} tela${telas > 1 ? 's' : ''})`);
+      }
       if (cardDetalheAtivo) renderizarDetalheCard(cardDetalheAtivo);
       document.getElementById('input-nome').value = '';
       document.getElementById('input-usuario').value = '';
@@ -1201,15 +1560,36 @@
           item.ultimaRenovacao = hojeISO();
           mostrarAviso(`${item.nome} renovado(a) até ${formatarDataBR(item.vencimento)}!`);
         }
-        salvarAssinantes();
-        renderizarAssinantes();
-      if (cardDetalheAtivo) renderizarDetalheCard(cardDetalheAtivo);
+        if (!modoDemo && fbDb && usuarioAtual) {
+          const docId = item._docId || String(item.id);
+          fbDb.collection('assinantes').doc(docId).update({
+            plano: item.plano,
+            vencimento: item.vencimento,
+            ultimaRenovacao: item.ultimaRenovacao
+          }).then(() => {
+            registrarAtividade('Assinatura renovada', `${item.nome} renovado(a) até ${formatarDataBR(item.vencimento)}`);
+          }).catch(() => mostrarAviso('Erro ao renovar no servidor.'));
+        } else {
+          salvarAssinantes();
+          renderizarAssinantes();
+          if (cardDetalheAtivo) renderizarDetalheCard(cardDetalheAtivo);
+          registrarAtividade('Assinatura renovada', `${item.nome} renovado(a) até ${formatarDataBR(item.vencimento)}`);
+        }
       } else if (acao === 'remover') {
-        assinantes.splice(idx, 1);
-        salvarAssinantes();
-        renderizarAssinantes();
-      if (cardDetalheAtivo) renderizarDetalheCard(cardDetalheAtivo);
-        mostrarAviso(`${item.nome} removido(a).`);
+        if (!modoDemo && fbDb && usuarioAtual) {
+          const docId = item._docId || String(item.id);
+          fbDb.collection('assinantes').doc(docId).delete().then(() => {
+            registrarAtividade('Assinante removido', `${item.nome} (${item.plano})`);
+            mostrarAviso(`${item.nome} removido(a).`);
+          }).catch(() => mostrarAviso('Erro ao remover no servidor.'));
+        } else {
+          assinantes.splice(idx, 1);
+          salvarAssinantes();
+          renderizarAssinantes();
+          if (cardDetalheAtivo) renderizarDetalheCard(cardDetalheAtivo);
+          registrarAtividade('Assinante removido', `${item.nome} (${item.plano})`);
+          mostrarAviso(`${item.nome} removido(a).`);
+        }
       }
     });
 
@@ -1362,14 +1742,15 @@
     function renderizarPlanosCards() {
       document.getElementById('grid-cards-planos').innerHTML = planosCards.map((c) => `
         <div class="relative bg-slate-900 border ${c.borda} rounded-2xl p-5 flex flex-col justify-between">
+          ${ehAdmin() ? `
           <button
             type="button"
             data-editar-plano="${c.id}"
-            title="Editar este card"
+            title="Editar este card (Admin)"
             class="edit-plano-btn absolute top-3.5 right-3.5 w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-xs transition-colors cursor-pointer"
           >
             ✏️
-          </button>
+          </button>` : ''}
           <div class="pr-9">
             <span class="text-[11px] font-bold uppercase tracking-wider ${c.corEtiqueta}">${escaparHTML(c.etiqueta)}</span>
             <p class="text-2xl font-extrabold text-white mt-1">${escaparHTML(c.destaque)}</p>
@@ -1410,10 +1791,18 @@
       card.destaque = document.getElementById('edit-plano-destaque').value.trim();
       card.subtitulo = document.getElementById('edit-plano-subtitulo').value.trim();
       card.descricao = document.getElementById('edit-plano-descricao').value.trim();
-      salvarPlanosCards();
-      renderizarPlanosCards();
+      if (!modoDemo && fbDb && usuarioAtual) {
+        fbDb.collection('config').doc('planos_cards').set({ lista: planosCards }).then(() => {
+          registrarAtividade('Card de plano editado', `${card.etiqueta}: ${card.destaque}`);
+          mostrarAviso('Card atualizado para todos os usuários!');
+        }).catch(() => mostrarAviso('Apenas o Admin Principal pode alterar preços e cards.'));
+      } else {
+        salvarPlanosCards();
+        renderizarPlanosCards();
+        registrarAtividade('Card de plano editado', `${card.etiqueta}: ${card.destaque}`);
+        mostrarAviso('Card do plano atualizado!');
+      }
       fecharModalPlano();
-      mostrarAviso('Card do plano atualizado!');
     });
 
     // Inicializar
@@ -1421,6 +1810,99 @@
     renderizarAssinantes();
     renderizarTutoriais();
     renderizarTutorialPlataforma();
+    renderizarPlanosCards();
+
+    // 18. Login, Logout e Estado de Autenticação
+    function mostrarApp() {
+      document.getElementById('tela-login').classList.add('hidden');
+      document.getElementById('app-principal').classList.remove('hidden');
+      atualizarInterfaceCargo();
+    }
+
+    function mostrarLogin() {
+      document.getElementById('app-principal').classList.add('hidden');
+      document.getElementById('tela-login').classList.remove('hidden');
+    }
+
+    document.getElementById('form-login').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const senha = document.getElementById('login-senha').value;
+      const erroEl = document.getElementById('login-erro');
+      erroEl.classList.add('hidden');
+
+      if (!fbAuth) {
+        erroEl.textContent = 'Não foi possível conectar ao Firebase. Verifique sua internet ou use o modo demonstração abaixo.';
+        erroEl.classList.remove('hidden');
+        return;
+      }
+
+      fbAuth.signInWithEmailAndPassword(email, senha)
+        .then(() => {
+          modoDemo = false;
+        })
+        .catch((err) => {
+          let msg = 'E-mail ou senha inválidos.';
+          if (err.code === 'auth/operation-not-allowed') {
+            msg = 'Ative o login por E-mail/senha no Firebase Console (Authentication → Sign-in method).';
+          } else if (err.code === 'auth/too-many-requests') {
+            msg = 'Muitas tentativas. Aguarde um instante e tente novamente.';
+          }
+          erroEl.textContent = msg;
+          erroEl.classList.remove('hidden');
+        });
+    });
+
+    document.getElementById('btn-modo-preview').addEventListener('click', () => {
+      modoDemo = true;
+      usuarioAtual = null;
+      mostrarApp();
+      renderizarAssinantes();
+      renderizarHistorico();
+      mostrarAviso('Modo demonstração local ativado.');
+    });
+
+    document.getElementById('btn-sair').addEventListener('click', () => {
+      desligarListeners();
+      modoDemo = false;
+      usuarioAtual = null;
+      if (fbAuth) {
+        fbAuth.signOut().catch(() => {});
+      }
+      mostrarLogin();
+    });
+
+    document.getElementById('btn-reivindicar-admin').addEventListener('click', () => {
+      if (!fbDb || !usuarioAtual) return;
+      fbDb.collection('config').doc('admin').set({
+        email: usuarioAtual.email,
+        definidoEm: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(() => {
+        adminEmail = usuarioAtual.email;
+        atualizarInterfaceCargo();
+        registrarAtividade('Admin Principal definido', `${usuarioAtual.email} assumiu como Admin Principal`);
+        mostrarAviso('Você agora é o Admin Principal!');
+      }).catch(() => {
+        mostrarAviso('Não foi possível definir o Admin. Verifique as regras do Firestore.');
+      });
+    });
+
+    if (fbAuth) {
+      fbAuth.onAuthStateChanged((user) => {
+        if (user) {
+          modoDemo = false;
+          usuarioAtual = user;
+          mostrarApp();
+          conectarFirestore();
+        } else if (!modoDemo) {
+          usuarioAtual = null;
+          mostrarLogin();
+        }
+      });
+    } else {
+      mostrarLogin();
+    }
   </script>
 </body>
 </html>
+```
